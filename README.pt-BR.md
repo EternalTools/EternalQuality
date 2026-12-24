@@ -8,6 +8,8 @@
 > compilação, o trecho de uma live. **Qual tem a melhor imagem?** O EternalQuality compara todas nos mesmos quadros,
 > aponta a melhor e explica **por que** ela venceu. Depois, leva a vencedora para o EternalDub **sem perder nada**.
 
+**⬇️ O jeito mais fácil:** baixe o **[EternalTools-Instalador.exe](https://github.com/EternalTools/EternalTools/releases/latest/download/EternalTools-Instalador.exe)**, abra e clique em **Instalar** no EternalQuality. Ele cuida do FFmpeg e das atualizações, e não precisa de Python. Se o Windows avisar, clique em **Mais informações ▸ Executar assim mesmo**. [Conheça o EternalTools](https://github.com/EternalTools/EternalTools).
+
 Da família **EternalTools** (EternalDub, EternalCut, EternalFanEdit, EternalRemux, EternalTube, Ambário…).
 **Só a imagem conta**: o áudio original não entra na nota, porque a música boa entra depois, pelo EternalDub.
 
@@ -17,7 +19,8 @@ Da família **EternalTools** (EternalDub, EternalCut, EternalFanEdit, EternalRem
 
 ## Como abrir
 
-- **Pelo EternalTools:** o canal aparece junto com as outras ferramentas.
+- **Pelo EternalTools (o mais fácil):** baixe o [instalador](https://github.com/EternalTools/EternalTools/releases/latest/download/EternalTools-Instalador.exe) e clique em **Instalar** no canal
+  **EternalQuality**.
 - **Pelo código:** dois cliques em `Iniciar_EternalQuality.bat`. Na primeira vez ele instala o que falta (PySide6
   6.12.0, numpy e Pillow), **sem `--upgrade`**: não troca a versão do PySide6 que já funciona.
 - **Como programa:** dois cliques em `Gerar_EXE.bat` e depois use `dist\EternalQuality\EternalQuality.exe`.

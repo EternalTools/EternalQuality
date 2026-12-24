@@ -8,6 +8,8 @@
 > **which one has the best picture?** EternalQuality compares them on the same frames, picks the best and explains
 > **why**, then hands the winner to EternalDub **losslessly**. Part of the EternalTools family. Audio is not scored.
 
+**⬇️ The easiest way:** download **[EternalTools-Instalador.exe](https://github.com/EternalTools/EternalTools/releases/latest/download/EternalTools-Instalador.exe)**, open it and click **Install** on EternalQuality. It takes care of FFmpeg and updates, with no Python needed. If Windows warns you, click **More info ▸ Run anyway**. [About EternalTools](https://github.com/EternalTools/EternalTools).
+
 *The interface is available in English and Portuguese (**Options**). Full documentation in Portuguese: [README.pt-BR.md](README.pt-BR.md).*
 
 - Finds the clip inside long files: visual fingerprint, 24→25 fps PAL speed-up, frame-accurate fit, DVD chapters
@@ -34,5 +36,5 @@
   the sources you gave. Optional: Claude through the Anthropic API (paid), which also searches the web by itself.
 - Writes a self-contained HTML report (with a side-by-side magnifier) and a JSON provenance file.
 
-Run `Iniciar_EternalQuality.bat` (Python + PySide6 6.12.0) or build `dist\EternalQuality\EternalQuality.exe` with
+From source: run `Iniciar_EternalQuality.bat` (Python + PySide6 6.12.0) or build `dist\EternalQuality\EternalQuality.exe` with
 `Gerar_EXE.bat`. FFmpeg required. Tests: `python -m unittest discover -s tests -t .`
