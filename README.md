@@ -10,6 +10,19 @@
 
 **⬇️ The easiest way:** download **[EternalTools-Instalador.exe](https://github.com/EternalTools/EternalTools/releases/latest/download/EternalTools-Instalador.exe)**, open it and click **Install** on EternalQuality. It takes care of FFmpeg and updates, with no Python needed. If Windows warns you, click **More info ▸ Run anyway**. [About EternalTools](https://github.com/EternalTools/EternalTools).
 
+<!-- imagens -->
+<p align="center">
+  <img src="docs/en/demo.gif" alt="EternalQuality compares three copies of the same scene and picks the best" width="760">
+</p>
+
+<p align="center">
+  <a href="docs/en/resultado.png"><img src="docs/en/resultado.png" alt="The winner and why" title="The winner and why" width="380"></a>
+  <a href="docs/en/lupa.png"><img src="docs/en/lupa.png" alt="The same frame in all three copies" title="The same frame in all three copies" width="380"></a>
+</p>
+
+<sub>In the pictures: <i>A Trip to the Moon</i> (Georges Méliès, 1902), in the public domain (Wikimedia Commons and Internet Archive).</sub>
+<!-- /imagens -->
+
 *The interface is available in English and Portuguese (**Options**). Full documentation in Portuguese: [README.pt-BR.md](README.pt-BR.md).*
 
 - Finds the clip inside long files: visual fingerprint, 24→25 fps PAL speed-up, frame-accurate fit, DVD chapters

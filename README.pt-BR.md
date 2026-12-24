@@ -10,6 +10,19 @@
 
 **⬇️ O jeito mais fácil:** baixe o **[EternalTools-Instalador.exe](https://github.com/EternalTools/EternalTools/releases/latest/download/EternalTools-Instalador.exe)**, abra e clique em **Instalar** no EternalQuality. Ele cuida do FFmpeg e das atualizações, e não precisa de Python. Se o Windows avisar, clique em **Mais informações ▸ Executar assim mesmo**. [Conheça o EternalTools](https://github.com/EternalTools/EternalTools).
 
+<!-- imagens -->
+<p align="center">
+  <img src="docs/demo.gif" alt="O EternalQuality compara três cópias da mesma cena e aponta a melhor" width="760">
+</p>
+
+<p align="center">
+  <a href="docs/resultado.png"><img src="docs/resultado.png" alt="A vencedora e o porquê" title="A vencedora e o porquê" width="380"></a>
+  <a href="docs/lupa.png"><img src="docs/lupa.png" alt="O mesmo quadro nas três cópias" title="O mesmo quadro nas três cópias" width="380"></a>
+</p>
+
+<sub>Nas imagens: <i>Viagem à Lua</i> (Georges Méliès, 1902), em domínio público (Wikimedia Commons e Internet Archive).</sub>
+<!-- /imagens -->
+
 Da família **EternalTools** (EternalDub, EternalCut, EternalFanEdit, EternalRemux, EternalTube, Ambário…).
 **Só a imagem conta**: o áudio original não entra na nota, porque a música boa entra depois, pelo EternalDub.
 
