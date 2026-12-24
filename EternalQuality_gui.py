@@ -106,6 +106,7 @@ QPushButton:disabled { color: #5a5f68; border-color: #262a31; }
 QPushButton#principal { background: #1f6f45; border-color: #3ddc84; font-weight: 700; padding: 8px 22px; font-size: 11pt; }
 QPushButton#principal:hover { background: #24834f; }
 QPushButton#parar { background: #5a2323; border-color: #ff5c5c; }
+QPushButton:checked { background: #1d3a5c; border-color: #4aa3ff; color: #ffffff; }
 QProgressBar { background: #1d2027; border: 1px solid #2c313b; border-radius: 6px; text-align: center; height: 18px; }
 QProgressBar::chunk { background: #3ddc84; border-radius: 5px; }
 QTabWidget::pane { border: 1px solid #2c313b; border-radius: 8px; top: -1px; }
@@ -253,41 +254,368 @@ class GraficoDetalhe(QtWidgets.QWidget):
 
 
 # ----------------------------------------------------------------- lupa
+ZOOMS = (1, 2, 3, 4, 6, 8)
+
+
+class Deslizador(QtWidgets.QWidget):
+    """
+    Antes/depois: duas copias ALINHADAS (a mesma tela comum), uma sobre a outra. A linha divide: a esquerda mostra
+    uma copia e a direita a outra, no mesmo ponto da imagem. Arrastar com o botao esquerdo move a linha; a roda do
+    mouse amplia no ponto do mouse (sem suavizar: cada pixel vira um quadradinho); botao direito ou do meio arrasta
+    a imagem; duplo clique volta ao quadro inteiro; as setas movem a linha.
+    """
+    zoom_mudou = QtCore.Signal(int)          # indice em ZOOMS (a roda do mouse muda o zoom)
+
+    def __init__(self, pai=None):
+        super().__init__(pai)
+        self.pa = self.pb = None              # QPixmap da esquerda e da direita (mesmo tamanho)
+        self.rotulos = (None, None)           # (letra, texto) de cada lado
+        self.frac = 0.5                       # posicao da linha, em fracao da largura da IMAGEM
+        self.iz = 0                           # indice em ZOOMS
+        self.centro = QtCore.QPointF(0, 0)    # ponto da imagem no meio da janela
+        self._arrasto = None
+        self.setMinimumHeight(320)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setCursor(Qt.SplitHCursor)
+        self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
+
+    # ------------------------------------------------------------- dados
+    def definir(self, pa, pb, rot_a, rot_b):
+        """Troca as imagens; mantem linha, zoom e posicao se o tamanho da tela for o mesmo."""
+        novo = self.pa is None or pa is None or pa.size() != self.pa.size()
+        self.pa, self.pb, self.rotulos = pa, pb, (rot_a, rot_b)
+        if novo and pa is not None:
+            self.centro = QtCore.QPointF(pa.width() / 2, pa.height() / 2)
+        self.update()
+
+    def definir_zoom(self, iz, ancora=None):
+        """Muda o zoom mantendo parado o ponto da imagem sob 'ancora' (posicao na janela; padrao: o meio)."""
+        iz = max(0, min(len(ZOOMS) - 1, iz))
+        if self.pa is None:
+            self.iz = iz
+            return
+        if ancora is None:
+            ancora = QtCore.QPointF(self.width() / 2, self.height() / 2)
+        pt = self._para_imagem(ancora)
+        self.iz = iz
+        s = self._escala()
+        self.centro = pt - (ancora - QtCore.QPointF(self.width() / 2, self.height() / 2)) / s
+        self._normalizar()
+        self.update()
+
+    # ------------------------------------------------------------- geometria
+    def _escala(self):
+        W, H = self.pa.width(), self.pa.height()
+        return min(self.width() / max(1, W), self.height() / max(1, H)) * ZOOMS[self.iz]
+
+    def _origem(self):
+        """Canto de cima da imagem na janela (sem deixar faixa vazia quando a imagem e maior que a janela)."""
+        s = self._escala()
+        iw, ih = self.pa.width() * s, self.pa.height() * s
+
+        def eixo(tam_janela, tam_img, c):
+            if tam_img <= tam_janela:
+                return (tam_janela - tam_img) / 2
+            return min(0.0, max(tam_janela - tam_img, tam_janela / 2 - c * s))
+        return eixo(self.width(), iw, self.centro.x()), eixo(self.height(), ih, self.centro.y()), s
+
+    def _normalizar(self):
+        ox, oy, s = self._origem()
+        self.centro = QtCore.QPointF((self.width() / 2 - ox) / s, (self.height() / 2 - oy) / s)
+
+    def _para_imagem(self, pos):
+        ox, oy, s = self._origem()
+        return QtCore.QPointF((pos.x() - ox) / s, (pos.y() - oy) / s)
+
+    def _linha_x(self):
+        ox, _oy, s = self._origem()
+        return ox + self.frac * self.pa.width() * s
+
+    # ------------------------------------------------------------- desenho
+    def paintEvent(self, _ev):
+        p = QtGui.QPainter(self)
+        p.fillRect(self.rect(), QtGui.QColor("#0f1115"))
+        if self.pa is None or self.pb is None:
+            p.setPen(QtGui.QColor("#6b7080"))
+            p.drawText(self.rect(), Qt.AlignCenter, _t("Escolha duas cópias"))
+            p.end()
+            return
+        ox, oy, s = self._origem()
+        W, H = self.pa.width(), self.pa.height()
+        alvo = QtCore.QRectF(ox, oy, W * s, H * s)
+        vis = alvo.intersected(QtCore.QRectF(self.rect()))
+        fonte = QtCore.QRectF((vis.x() - ox) / s, (vis.y() - oy) / s, vis.width() / s, vis.height() / s)
+        # reduzido: suavizar (senao serrilha); ampliado: pixel puro, como na lupa lado a lado
+        p.setRenderHint(QtGui.QPainter.SmoothPixmapTransform, s < 1.0)
+        xl = self._linha_x()
+        for pm, faixa in ((self.pa, QtCore.QRectF(0, 0, xl, self.height())),
+                          (self.pb, QtCore.QRectF(xl, 0, self.width() - xl, self.height()))):
+            p.save()
+            p.setClipRect(faixa)
+            p.drawPixmap(vis, pm, fonte)
+            p.restore()
+        p.setRenderHint(QtGui.QPainter.Antialiasing, True)
+        # a linha e a alca (circulo com as duas setas)
+        if vis.left() - 1 <= xl <= vis.right() + 1:
+            p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 235), 2))
+            p.drawLine(QtCore.QPointF(xl, vis.top()), QtCore.QPointF(xl, vis.bottom()))
+            cy = vis.center().y()
+            p.setBrush(QtGui.QColor(15, 17, 21, 170))
+            p.setPen(QtGui.QPen(QtGui.QColor("white"), 2.5))
+            p.drawEllipse(QtCore.QPointF(xl, cy), 17, 17)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QtGui.QColor("white"))
+            for d in (-1, 1):
+                p.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(xl + d * 3, cy - 6), QtCore.QPointF(xl + d * 3, cy + 6),
+                                               QtCore.QPointF(xl + d * 10, cy)]))
+        # rotulos nos cantos de cima (qual copia esta de cada lado)
+        fm = QtGui.QFontMetrics(p.font())
+        for lado, rot in enumerate(self.rotulos):
+            if not rot:
+                continue
+            letra, texto = rot
+            texto = fm.elidedText(texto, Qt.ElideMiddle, int(max(60, vis.width() / 2 - 70)))
+            larg = 22 + 8 + fm.horizontalAdvance(texto) + 12
+            x = vis.left() + 10 if lado == 0 else vis.right() - 10 - larg
+            caixa = QtCore.QRectF(x, vis.top() + 10, larg, 30)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QtGui.QColor(15, 17, 21, 190))
+            p.drawRoundedRect(caixa, 7, 7)
+            p.drawPixmap(int(x + 5), int(caixa.top() + 4), arte.letra_pixmap(letra, 22))
+            p.setPen(QtGui.QColor("#e8e9ee"))
+            p.drawText(QtCore.QRectF(x + 32, caixa.top(), larg - 36, 30), Qt.AlignVCenter | Qt.AlignLeft, texto)
+        if ZOOMS[self.iz] > 1:
+            p.setPen(QtGui.QColor("#9aa0b4"))
+            p.drawText(QtCore.QRectF(vis.left(), vis.bottom() - 24, vis.width() - 10, 20),
+                       Qt.AlignRight | Qt.AlignVCenter, "%d×" % ZOOMS[self.iz])
+        p.end()
+
+    # ------------------------------------------------------------- mouse e teclado
+    def _por_linha(self, x):
+        ox, _oy, s = self._origem()
+        self.frac = max(0.0, min(1.0, (x - ox) / max(1e-6, self.pa.width() * s)))
+        self.update()
+
+    def mousePressEvent(self, ev):
+        if self.pa is None:
+            return
+        pos = ev.position()
+        if ev.button() == Qt.LeftButton:
+            self._arrasto = ("linha",)
+            self._por_linha(pos.x())
+        elif ev.button() in (Qt.RightButton, Qt.MiddleButton):
+            self._arrasto = ("mover", pos, QtCore.QPointF(self.centro))
+            self.setCursor(Qt.ClosedHandCursor)
+
+    def mouseMoveEvent(self, ev):
+        if not self._arrasto or self.pa is None:
+            return
+        pos = ev.position()
+        if self._arrasto[0] == "linha":
+            self._por_linha(pos.x())
+        else:
+            _, p0, c0 = self._arrasto
+            self.centro = c0 - (pos - p0) / self._escala()
+            self._normalizar()
+            self.update()
+
+    def mouseReleaseEvent(self, _ev):
+        self._arrasto = None
+        self.setCursor(Qt.SplitHCursor)
+
+    def mouseDoubleClickEvent(self, ev):
+        if ev.button() == Qt.LeftButton and self.pa is not None:
+            self.definir_zoom(0)
+            self.zoom_mudou.emit(self.iz)
+
+    def wheelEvent(self, ev):
+        if self.pa is None:
+            return
+        passos = 1 if ev.angleDelta().y() > 0 else (-1 if ev.angleDelta().y() < 0 else 0)
+        if passos:
+            self.definir_zoom(self.iz + passos, ev.position())
+            self.zoom_mudou.emit(self.iz)
+        ev.accept()
+
+    def keyPressEvent(self, ev):
+        passo = 0.10 if ev.modifiers() & Qt.ShiftModifier else 0.02
+        if ev.key() == Qt.Key_Left:
+            self.frac = max(0.0, self.frac - passo)
+        elif ev.key() == Qt.Key_Right:
+            self.frac = min(1.0, self.frac + passo)
+        else:
+            return super().keyPressEvent(ev)
+        self.update()
+
+    def resizeEvent(self, ev):
+        if self.pa is not None:
+            self._normalizar()
+        super().resizeEvent(ev)
+
+
 class PainelLupa(QtWidgets.QWidget):
     def __init__(self, pai=None):
         super().__init__(pai)
         self.res = None
+        self._pixmaps = {}
+        self._rotulo = {}
         lay = QtWidgets.QVBoxLayout(self)
         topo = QtWidgets.QHBoxLayout()
+        # modo: deslizador (antes/depois) ou lado a lado
+        self.bt_deslizar = ui_curto(QtWidgets.QPushButton(), _t("Deslizar"),
+                                    _t("Uma cópia sobre a outra, alinhadas: arraste a linha para comparar"))
+        self.bt_lado = ui_curto(QtWidgets.QPushButton(), _t("Lado a lado"),
+                                _t("Todas as cópias, uma ao lado da outra"))
+        self.grupo_modo = QtWidgets.QButtonGroup(self)
+        for k, b in enumerate((self.bt_deslizar, self.bt_lado)):
+            b.setCheckable(True)
+            self.grupo_modo.addButton(b, k)
+            topo.addWidget(b)
+        self.bt_deslizar.setChecked(True)
+        self.grupo_modo.idClicked.connect(self._trocar_modo)
+        topo.addSpacing(8)
         self.cmb = QtWidgets.QComboBox()
         self.cmb.currentIndexChanged.connect(self._mostrar)
-        self.zoom = QtWidgets.QComboBox()
-        self.zoom.addItems(["1×", "2×", "3×", "4×"])
-        self.zoom.setCurrentIndex(1)
-        self.zoom.currentIndexChanged.connect(self._mostrar)
         topo.addWidget(QtWidgets.QLabel(_t("Instante:")))
         topo.addWidget(self.cmb, 1)
+        # as duas copias do deslizador
+        self.esq, self.dir = QtWidgets.QComboBox(), QtWidgets.QComboBox()
+        self.esq.setToolTip(ui_dica(_t("Cópia à esquerda da linha")))
+        self.dir.setToolTip(ui_dica(_t("Cópia à direita da linha")))
+        self.trocar = ui_curto(QtWidgets.QToolButton(), "⇄", _t("Trocar os lados"))
+        self.trocar.clicked.connect(self._trocar_lados)
+        self.caixa_par = QtWidgets.QWidget()
+        lp = QtWidgets.QHBoxLayout(self.caixa_par)
+        lp.setContentsMargins(0, 0, 0, 0)
+        lp.addWidget(self.esq)
+        lp.addWidget(self.trocar)
+        lp.addWidget(self.dir)
+        topo.addWidget(self.caixa_par)
+        for c in (self.esq, self.dir):
+            c.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            c.setMinimumContentsLength(16)
+            c.currentIndexChanged.connect(self._mostrar_deslizador)
+        self.zoom = QtWidgets.QComboBox()
+        self.zoom.addItems(["%d×" % z for z in ZOOMS])
+        self.zoom.setCurrentIndex(1)
+        self.zoom.currentIndexChanged.connect(self._zoom_escolhido)
         topo.addWidget(ui_curto(QtWidgets.QLabel(""), "Zoom:", _t("Ampliar o recorte:")))
         topo.addWidget(self.zoom)
+        self.info = ui_info("")
+        topo.addWidget(self.info)
         lay.addLayout(topo)
+        self.pilha = QtWidgets.QStackedWidget()
+        self.desl = Deslizador()
+        self.desl.zoom_mudou.connect(self._zoom_da_roda)
+        self.pilha.addWidget(self.desl)
         self.area = QtWidgets.QScrollArea()
         self.area.setWidgetResizable(True)
         self.dentro = QtWidgets.QWidget()
         self.grade = QtWidgets.QGridLayout(self.dentro)
         self.grade.setSpacing(10)
         self.area.setWidget(self.dentro)
-        lay.addWidget(self.area, 1)
-        topo.addWidget(ui_info(_t("Em cima: o quadro inteiro como cada cópia é. Embaixo: o mesmo pedaço das cópias "
-                               "alinhadas, sem suavizar (o detalhe que sobrou, os blocos, o ruído).")))
+        self.pilha.addWidget(self.area)
+        lay.addWidget(self.pilha, 1)
+        self._zoom_desl = 0          # o deslizador abre no quadro inteiro; o lado a lado em 2×
+        self._zoom_lado = 1
+        self._trocar_modo(0)
 
+    # ------------------------------------------------------------- modo
+    def _deslizando(self):
+        return self.pilha.currentIndex() == 0
+
+    def _trocar_modo(self, k):
+        self.pilha.setCurrentIndex(k)
+        self.caixa_par.setVisible(k == 0)
+        self.zoom.blockSignals(True)
+        self.zoom.setCurrentIndex(self._zoom_desl if k == 0 else self._zoom_lado)
+        self.zoom.blockSignals(False)
+        self.info.setToolTip(ui_dica(
+            _t("As duas cópias alinhadas, no mesmo ponto da imagem. Arraste a linha (ou ← →). Roda do mouse: zoom "
+               "no ponto do mouse, sem suavizar. Botão direito ou do meio: mover. Duplo clique: quadro inteiro.")
+            if k == 0 else
+            _t("Em cima: o quadro inteiro como cada cópia é. Embaixo: o mesmo pedaço das cópias alinhadas, sem "
+               "suavizar (o detalhe que sobrou, os blocos, o ruído).")))
+        self._mostrar()
+
+    def _zoom_escolhido(self, iz):
+        if self._deslizando():
+            self._zoom_desl = iz
+            self.desl.definir_zoom(iz)
+        else:
+            self._zoom_lado = iz
+            self._mostrar_lado()
+
+    def _zoom_da_roda(self, iz):
+        self._zoom_desl = iz
+        self.zoom.blockSignals(True)
+        self.zoom.setCurrentIndex(iz)
+        self.zoom.blockSignals(False)
+
+    # ------------------------------------------------------------- dados
     def mostrar(self, res):
         self.res = res
+        self._pixmaps = {}
         self.cmb.blockSignals(True)
         self.cmb.clear()
         for lp in res.lupas:
             self.cmb.addItem(core.fmt_tempo(lp["t_ref"]))
         self.cmb.blockSignals(False)
+        # o par padrao: o 1o contra o 2o colocado
+        pos = {res.participantes[i].letra: n + 1 for n, i in enumerate(res.ordem)}
+        letras = [p.letra for p in res.participantes]
+        letras.sort(key=lambda l: pos.get(l, 99))
+        nomes = {p.letra: p.fonte.nome for p in res.participantes}
+        self._rotulo = {l: ("%dº · %s" % (pos[l], nomes.get(l, "")) if l in pos else nomes.get(l, ""))
+                        for l in letras}
+        for c, padrao in ((self.esq, 0), (self.dir, 1)):
+            c.blockSignals(True)
+            c.clear()
+            for l in letras:
+                c.addItem(QtGui.QIcon(arte.letra_pixmap(l, 18)), self._rotulo[l], l)
+                c.setItemData(c.count() - 1, nomes.get(l, ""), Qt.ToolTipRole)
+            c.setCurrentIndex(min(padrao, c.count() - 1))
+            c.blockSignals(False)
+        self.desl.pa = None
+        self.desl.iz = self._zoom_desl
         self._mostrar()
+
+    def _pixmap(self, k, tipo, letra):
+        chave = (k, tipo, letra)
+        if chave not in self._pixmaps:
+            pm = QtGui.QPixmap()
+            pm.loadFromData(self.res.lupas[k][tipo][letra], "PNG")
+            self._pixmaps[chave] = pm
+        return self._pixmaps[chave]
+
+    def _mostrar(self, *_):
+        if self._deslizando():
+            self._mostrar_deslizador()
+        else:
+            self._mostrar_lado()
+
+    def _trocar_lados(self):
+        a, b = self.esq.currentIndex(), self.dir.currentIndex()
+        for c, i in ((self.esq, b), (self.dir, a)):
+            c.blockSignals(True)
+            c.setCurrentIndex(i)
+            c.blockSignals(False)
+        self._mostrar_deslizador()
+
+    def _mostrar_deslizador(self, *_):
+        if not self.res or not self.res.lupas:
+            self.desl.definir(None, None, None, None)
+            return
+        k = max(0, self.cmb.currentIndex())
+        lp = self.res.lupas[k]
+        # a tela comum inteira (1.5); resultados antigos so tem o recorte alinhado
+        tipo = "alinhadas" if lp.get("alinhadas") else "recortes"
+        la, lb = self.esq.currentData(), self.dir.currentData()
+        if la not in lp.get(tipo, {}) or lb not in lp.get(tipo, {}):
+            self.desl.definir(None, None, None, None)
+            return
+        self.desl.definir(self._pixmap(k, tipo, la), self._pixmap(k, tipo, lb),
+                          (la, self._rotulo.get(la, la)), (lb, self._rotulo.get(lb, lb)))
 
     def _limpar(self):
         while self.grade.count():
@@ -295,17 +623,18 @@ class PainelLupa(QtWidgets.QWidget):
             if it.widget():
                 it.widget().deleteLater()
 
-    def _mostrar(self):
+    def _mostrar_lado(self):
         self._limpar()
         if not self.res or not self.res.lupas:
             return
-        lp = self.res.lupas[max(0, self.cmb.currentIndex())]
-        z = self.zoom.currentIndex() + 1
+        k = max(0, self.cmb.currentIndex())
+        lp = self.res.lupas[k]
+        z = ZOOMS[self.zoom.currentIndex()]
         letras = [p.letra for p in self.res.participantes if p.letra in lp["inteiras"]]
         nomes = {p.letra: p.fonte.nome for p in self.res.participantes}
         por_linha = 3 if len(letras) > 4 else max(1, len(letras))
-        for k, l in enumerate(letras):
-            col, bloco = k % por_linha, (k // por_linha) * 4
+        for n, l in enumerate(letras):
+            col, bloco = n % por_linha, (n // por_linha) * 4
             cab = QtWidgets.QLabel()
             cab.setPixmap(arte.letra_pixmap(l, 22))
             nome = QtWidgets.QLabel(nomes.get(l, ""))
@@ -317,14 +646,11 @@ class PainelLupa(QtWidgets.QWidget):
             caixa.addWidget(cab)
             caixa.addWidget(nome, 1)
             self.grade.addWidget(w, bloco, col)
-            pm = QtGui.QPixmap()
-            pm.loadFromData(lp["inteiras"][l], "PNG")
             img = QtWidgets.QLabel()
-            img.setPixmap(pm.scaledToHeight(220, Qt.SmoothTransformation))
+            img.setPixmap(self._pixmap(k, "inteiras", l).scaledToHeight(220, Qt.SmoothTransformation))
             self.grade.addWidget(img, bloco + 1, col)
             if l in lp["recortes"]:
-                pr = QtGui.QPixmap()
-                pr.loadFromData(lp["recortes"][l], "PNG")
+                pr = self._pixmap(k, "recortes", l)
                 # ampliar = recortar o centro e esticar sem suavizar (o quadradinho continua do mesmo tamanho)
                 cw, ch = max(8, pr.width() // z), max(8, pr.height() // z)
                 centro = pr.copy((pr.width() - cw) // 2, (pr.height() - ch) // 2, cw, ch)

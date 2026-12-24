@@ -2,6 +2,34 @@
 
 **Português**
 
+## 1.5.1 (24/12/2026)
+
+- **Conserto: no deslizador da Lupa a imagem "andava" quando a linha passava**, mesmo com dois arquivos iguais
+  (a mesma cópia salva em dois lugares). O alinhamento automático de cada cópia com a de referência sempre achava
+  alguns centésimos ou décimos de pixel de diferença, e a cópia era reamostrada com esse deslocamento: as duas metades
+  ficavam fora de lugar por uma fração de pixel e um pouco mais macias.
+  - Quando o alinhamento achado fica a menos de ⅓ de pixel da posição normal (o mesmo recorte levado à tela comum),
+    vale a posição normal. Um deslocamento de verdade (⅓ de pixel para cima) continua corrigido.
+  - Quadros iguais pixel a pixel aos da referência: a mesma geometria, sem conta nenhuma.
+  - Cópias com o mesmo tamanho e o mesmo recorte que ficaram a menos de ⅓ de pixel uma da outra usam a mesma
+    geometria.
+  - De quebra, a mesma cópia em dois lugares agora tem **a mesma nota** (antes podia variar um pouco por causa desse
+    deslocamento).
+
+## 1.5 (24/12/2026)
+
+- **Deslizador antes/depois na Lupa.** Duas cópias, uma sobre a outra, e uma linha no meio: à esquerda da linha uma
+  cópia, à direita a outra, **no mesmo ponto da imagem** (as cópias são alinhadas na tela comum antes, então o mesmo
+  pixel é o mesmo pedaço da cena nas duas). Abre com o 1º colocado à esquerda e o 2º à direita; dá para escolher
+  qualquer par e trocar os lados (⇄).
+  - Arrastar com o botão esquerdo (ou ← →, com Shift anda mais) move a linha.
+  - Roda do mouse: zoom de 1× a 8× no ponto do mouse, **sem suavizar** (cada pixel vira um quadradinho, como na lupa
+    lado a lado). Botão direito ou do meio: mover a imagem. Duplo clique: o quadro inteiro de novo.
+  - O jeito antigo continua em **Lado a lado**.
+- O relatório HTML também tem o deslizador (1º contra 2º) em cada instante da lupa.
+- A comparação agora guarda a tela comum inteira de cada cópia, alinhada, em PNG (sem perda). O recorte alinhado é
+  um pedaço dela, pixel por pixel.
+
 ## 1.4.1 (22/12/2026)
 
 - **Conserto: "O FFmpeg não conseguiu ler os quadros da borda: -t value must be non-negative" ao exportar o clipe de
@@ -109,6 +137,33 @@ Primeira versão.
   antes e descarta pelo horário de cada quadro.
 
 **English**
+
+## 1.5.1 (2026-12-24)
+
+- **Fix: in the Magnifier slider the picture "moved" as the line passed**, even with two identical files (the same
+  copy saved in two places). The automatic alignment of each copy with the reference always found a few hundredths
+  or tenths of a pixel of difference, and the copy was resampled with that offset: the two halves were off by a
+  fraction of a pixel and slightly softer.
+  - When the alignment found is within ⅓ pixel of the normal position (the same crop taken to the common screen), the
+    normal position is used. A real shift (⅓ pixel or more) is still corrected.
+  - Frames identical pixel for pixel to the reference's: the same geometry, no estimate at all.
+  - Copies with the same size and crop that ended up within ⅓ pixel of each other share the same geometry.
+  - As a bonus, the same copy in two places now gets **the same score** (it could differ slightly because of that
+    offset).
+
+## 1.5 (2026-12-24)
+
+- **Before/after slider in the Magnifier.** Two copies, one over the other, with a line in the middle: one copy left
+  of the line, the other right of it, **on the same point of the picture** (the copies are aligned to the common
+  screen first, so the same pixel is the same piece of the scene in both). Opens with 1st place on the left and 2nd
+  on the right; pick any pair and swap sides (⇄).
+  - Drag with the left button (or ← →, Shift for bigger steps) to move the line.
+  - Mouse wheel: 1× to 8× zoom on the mouse point, **unsmoothed** (each pixel becomes a little square, like the
+    side-by-side magnifier). Right or middle button: pan. Double-click: whole frame again.
+  - The old view is still there under **Side by side**.
+- The HTML report also has the slider (1st vs 2nd) at each magnifier instant.
+- The comparison now keeps each copy's whole common screen, aligned, as PNG (lossless). The aligned crop is a piece
+  of it, pixel for pixel.
 
 ## 1.4.1 (2026-12-22)
 

@@ -106,6 +106,42 @@ def _sobe_croma(C, h, w):
     return np.repeat(np.repeat(C, 2, axis=0), 2, axis=1)[:h, :w]
 
 
+# ----------------------------------------------------------------- geometria
+RUIDO_REGISTRO_PX = 0.35
+
+
+def geo_sem_ruido(g, g0, W, H, limite=RUIDO_REGISTRO_PX):
+    """
+    1.5.1: o registro (Gauss-Newton) sempre devolve alguns centesimos ou decimos de pixel de diferenca, mesmo para
+    duas copias com a mesma imagem no mesmo lugar. Reamostrar com esse "quase nada" desloca e amacia a copia: no
+    deslizador antes/depois a imagem parece andar quando a linha passa. Se a geometria achada fica a menos de
+    'limite' pixels da fonte da geometria nominal (o recorte de cada copia levado a tela comum) em toda a tela,
+    vale a nominal. Um deslocamento de verdade (de 1/3 de pixel para cima) continua corrigido pelo registro.
+    """
+    dx = max(abs((g[0] - g0[0]) * x + (g[1] - g0[1])) for x in (0.0, W - 1.0))
+    dy = max(abs((g[2] - g0[2]) * y + (g[3] - g0[3])) for y in (0.0, H - 1.0))
+    return tuple(g0) if dx < limite and dy < limite else tuple(g)
+
+
+def unificar_geometrias(parts, validos, geos, corr_reg, W, H, limite=RUIDO_REGISTRO_PX):
+    """
+    1.5.1: copias com o mesmo tamanho de quadro e o mesmo recorte, registradas cada uma contra a referencia, saem
+    com geometrias que diferem so pelo ruido do registro. Se ficam a menos de 'limite' pixels da melhor registrada
+    do grupo, todas usam a mesma (no deslizador, uma copia contra a outra nao "anda").
+    """
+    grupos = {}
+    for i in validos:
+        v = parts[i].fonte.video
+        grupos.setdefault((v.largura, v.altura, tuple(parts[i].area)), []).append(i)
+    for membros in grupos.values():
+        if len(membros) < 2:
+            continue
+        base = max(membros, key=lambda i: corr_reg.get(i, 0.0))
+        for i in membros:
+            if i != base and geo_sem_ruido(geos[i], geos[base], W, H, limite) == tuple(geos[base]):
+                geos[i] = tuple(geos[base])
+
+
 # ----------------------------------------------------------------- momentos
 def escolher_momentos(imp, a, b, n):
     """
@@ -371,6 +407,7 @@ def tela_comum(ferr, parts, validos, quadros, momentos, res, altura_max, cancela
         return (ax, ax0 + 0.5 * ax - 0.5, ay, ay0 + 0.5 * ay - 0.5)
 
     geos = {i: geo_inicial(parts[i]) for i in validos}
+    geos_nominais = dict(geos)
     # momentos usados no registro: os que tem todas as fontes validas e bom acordo
     ks = [k for k in range(len(momentos)) if all(quadros[k][i] is not None for i in validos)]
     if len(ks) < 3:
@@ -402,8 +439,15 @@ def tela_comum(ferr, parts, validos, quadros, momentos, res, altura_max, cancela
                     if c2 > melhor[0]:
                         melhor = (c2, g2)
             c, g = melhor
+        if parts[i].area == pR.area and all(np.array_equal(q["Y"], quadros[k][R]["Y"]) for k, q in pares):
+            # 1.5.1: os mesmos quadros, pixel a pixel (a mesma copia salva em outro lugar): a mesma geometria
+            g = geos[R]
+        else:
+            g = geo_sem_ruido(g, geos_nominais[i], W, H)
         geos[i], corr_reg[i] = g, c
         prog(0.25 * (n_ + 1) / len(validos))
+
+    unificar_geometrias(parts, validos, geos, corr_reg, W, H)
 
     # area mostrada e proporcao
     caixas = {}
@@ -581,9 +625,12 @@ def lupa(parts, validos, quadros, k, t_ref, geos, W, H, mask):
     else:
         pos = ((W - Rw) // 2, (H - Rh) // 2)
     x, y = pos
+    alinhadas = {}
     for letra, (Yc, Uc, Vc) in telas.items():
-        sl = (slice(y, y + Rh), slice(x, x + Rw))
-        rgb = yuv_para_rgb(np.clip(Yc[sl], 0, 255), np.clip(Uc[sl], 0, 255), np.clip(Vc[sl], 0, 255), H >= 700)
-        recortes[letra] = png(rgb)
-    return {"t_ref": t_ref, "inteiras": inteiras, "recortes": recortes, "posicao": [x, y, Rw, Rh],
-            "tela": [W, H]}
+        # 1.5: a tela comum inteira de cada copia, alinhada (o deslizador antes/depois poe uma sobre a outra:
+        # o mesmo pixel e o mesmo ponto da imagem em todas). Sem reduzir: o deslizador amplia sem suavizar.
+        tela_rgb = yuv_para_rgb(np.clip(Yc, 0, 255), np.clip(Uc, 0, 255), np.clip(Vc, 0, 255), H >= 700)
+        alinhadas[letra] = png(tela_rgb)
+        recortes[letra] = png(np.ascontiguousarray(tela_rgb[y:y + Rh, x:x + Rw]))
+    return {"t_ref": t_ref, "inteiras": inteiras, "recortes": recortes, "alinhadas": alinhadas,
+            "posicao": [x, y, Rw, Rh], "tela": [W, H]}

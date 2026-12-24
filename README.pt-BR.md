@@ -8,21 +8,6 @@
 > compilação, o trecho de uma live. **Qual tem a melhor imagem?** O EternalQuality compara todas nos mesmos quadros,
 > aponta a melhor e explica **por que** ela venceu. Depois, leva a vencedora para o EternalDub **sem perder nada**.
 
-**⬇️ O jeito mais fácil:** baixe o **[EternalTools-Instalador.exe](https://github.com/EternalTools/EternalTools/releases/latest/download/EternalTools-Instalador.exe)**, abra e clique em **Instalar** no EternalQuality. Ele cuida do FFmpeg e das atualizações, e não precisa de Python. Se o Windows avisar, clique em **Mais informações ▸ Executar assim mesmo**. [Conheça o EternalTools](https://github.com/EternalTools/EternalTools).
-
-<!-- imagens -->
-<p align="center">
-  <img src="docs/demo.gif" alt="O EternalQuality compara três cópias da mesma cena e aponta a melhor" width="760">
-</p>
-
-<p align="center">
-  <a href="docs/resultado.png"><img src="docs/resultado.png" alt="A vencedora e o porquê" title="A vencedora e o porquê" width="380"></a>
-  <a href="docs/lupa.png"><img src="docs/lupa.png" alt="O mesmo quadro nas três cópias" title="O mesmo quadro nas três cópias" width="380"></a>
-</p>
-
-<sub>Nas imagens: <i>Viagem à Lua</i> (Georges Méliès, 1902), em domínio público (Wikimedia Commons e Internet Archive).</sub>
-<!-- /imagens -->
-
 Da família **EternalTools** (EternalDub, EternalCut, EternalFanEdit, EternalRemux, EternalTube, Ambário…).
 **Só a imagem conta**: o áudio original não entra na nota, porque a música boa entra depois, pelo EternalDub.
 
@@ -32,8 +17,7 @@ Da família **EternalTools** (EternalDub, EternalCut, EternalFanEdit, EternalRem
 
 ## Como abrir
 
-- **Pelo EternalTools (o mais fácil):** baixe o [instalador](https://github.com/EternalTools/EternalTools/releases/latest/download/EternalTools-Instalador.exe) e clique em **Instalar** no canal
-  **EternalQuality**.
+- **Pelo EternalTools:** o canal aparece junto com as outras ferramentas.
 - **Pelo código:** dois cliques em `Iniciar_EternalQuality.bat`. Na primeira vez ele instala o que falta (PySide6
   6.12.0, numpy e Pillow), **sem `--upgrade`**: não troca a versão do PySide6 que já funciona.
 - **Como programa:** dois cliques em `Gerar_EXE.bat` e depois use `dist\EternalQuality\EternalQuality.exe`.
@@ -55,8 +39,9 @@ lido pelo próprio EternalQuality, sem libdvdnav.
      capítulo ou o começo/fim.
 3. **Leia o resultado.**
    - **Resultado:** o vencedor, *por que venceu* (contra o 2º), *onde perde* e o placar por critério.
-   - **Lupa:** o mesmo instante em todas as fontes, com o quadro inteiro e o mesmo recorte alinhado, ampliado sem
-     suavizar.
+   - **Lupa:** o mesmo instante em todas as fontes. Abre no **deslizador**: duas cópias alinhadas, uma sobre a
+     outra, e uma linha que você arrasta para ver o antes/depois no mesmo ponto da imagem (roda do mouse amplia sem
+     suavizar; botão direito move). Em **Lado a lado**, o quadro inteiro de cada cópia e o mesmo recorte alinhado.
    - **Detalhe por faixa:** gráfico do detalhe de cada cópia.
    - **Fichas:** os dados técnicos de cada fonte.
 4. **Exportar o vencedor (sem perda)** e **Abrir no EternalDub**. Do EternalDub, o vídeo com a música boa vai para o

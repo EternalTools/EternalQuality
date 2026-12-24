@@ -7,6 +7,28 @@ tradução, mude só o segundo texto. tests/test_idioma.py (ou rodar este arquiv
 """
 
 EN = {
+    "Arraste para comparar":
+        "Drag to compare",
+    "Escolha duas cópias":
+        "Pick two copies",
+    "Deslizar":
+        "Slider",
+    "Uma cópia sobre a outra, alinhadas: arraste a linha para comparar":
+        "One copy over the other, aligned: drag the line to compare",
+    "Lado a lado":
+        "Side by side",
+    "Todas as cópias, uma ao lado da outra":
+        "All copies, next to each other",
+    "Cópia à esquerda da linha":
+        "Copy on the left of the line",
+    "Cópia à direita da linha":
+        "Copy on the right of the line",
+    "Trocar os lados":
+        "Swap sides",
+    "As duas cópias alinhadas, no mesmo ponto da imagem. Arraste a linha (ou ← →). Roda do mouse: zoom "
+    "no ponto do mouse, sem suavizar. Botão direito ou do meio: mover. Duplo clique: quadro inteiro.":
+        "Both copies aligned, on the same point of the picture. Drag the line (or ← →). Mouse wheel: zoom on the "
+        "mouse point, without smoothing. Right or middle button: pan. Double-click: whole frame.",
     "O arquivo não tem vídeo.":
         "The file has no video.",
     "Lendo o arquivo inteiro (imagem pequena, som e lista de pacotes)...":
@@ -2054,12 +2076,13 @@ EN = {
         "class=\"sub\">%s</div></td><td class=\"n\"><span class=\"nota %s\">%s</span><br><span class=\"barra\"><i "
         "style=\"width:%d%%\"></i></span></td>%s<td class=\"n\">%s × %s</td><td>%s<div class=\"sub\">%s "
         "Mb/s</div></td></tr>",
-    "<h2>Lupa: o mesmo instante em todas as fontes</h2><p class=\"sub\">Em cima, o quadro inteiro como cada "
-    "cópia é (com a proporção certa). Embaixo, o mesmo pedaço das cópias alinhadas, sem suavizar: clique "
-    "para ampliar 2× e 3×.</p>":
-        "<h2>Magnifier: the same instant in every source</h2><p class=\"sub\">Top, the whole frame as each copy is "
-        "(with the right aspect ratio). Bottom, the same piece of the aligned copies, unsmoothed: click to "
-        "enlarge 2× and 3×.</p>",
+    "<h2>Lupa: o mesmo instante em todas as fontes</h2><p class=\"sub\">Primeiro, o 1º e o 2º "
+    "colocados, alinhados, um sobre o outro: arraste a linha para comparar. Depois, o quadro inteiro "
+    "como cada cópia é (com a proporção certa) e o mesmo pedaço das cópias alinhadas, sem "
+    "suavizar: clique para ampliar 2× e 3×.</p>":
+        "<h2>Magnifier: the same instant in every source</h2><p class=\"sub\">First, the 1st and 2nd places, "
+        "aligned, one over the other: drag the line to compare. Then the whole frame as each copy is (with the "
+        "right aspect ratio) and the same piece of the aligned copies, unsmoothed: click to enlarge 2× and 3×.</p>",
     "<h3>%s do clipe (tempo da referência)</h3>":
         "<h3>%s of the clip (reference time)</h3>",
     "<figure><div class=\"recortes-caixa\"><div class=\"recortes\">%s</div></div><figcaption><b>%s</b> · recorte "

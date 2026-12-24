@@ -62,6 +62,9 @@ class TestComparar(unittest.TestCase):
         txt = open(cam, encoding="utf-8").read()
         self.assertIn('id="dados-eternalquality"', txt)
         self.assertIn("Lupa", txt)
+        # 1.5: deslizador antes/depois (1o contra 2o) com as telas alinhadas
+        self.assertEqual(txt.count('class="antes-depois"'), len(self.res.lupas))
+        self.assertIn('type="range"', txt)
         j = exp.gravar_proveniencia(self.res, os.path.join(d, "r.json"))
         with open(j, encoding="utf-8") as f:
             dados = json.load(f)
@@ -131,3 +134,49 @@ class TestExportar(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMesmaCopiaEmDoisLugares(unittest.TestCase):
+    """
+    1.5.1: o mesmo arquivo salvo em dois lugares. O registro devolvia alguns centesimos/decimos de pixel de
+    diferenca, a copia era reamostrada deslocada e, no deslizador da Lupa, a imagem "andava" quando a linha passava.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        cls.f = core.achar_ferramentas()
+        a = midia.gerar("blocos.mpg")
+        d = tempfile.mkdtemp()
+        b = os.path.join(d, "a mesma copia.mpg")
+        shutil.copyfile(a, b)
+        cls.res = comp.comparar(cls.f, [comp.Entrada(fonte=core.sondar(cls.f, c)) for c in (a, b)], "Teste",
+                                {"momentos": 8})
+
+    def test_mesma_geometria(self):
+        g = [p.tela["geo"] for p in self.res.participantes]
+        self.assertEqual(g[0], g[1])
+
+    def test_telas_alinhadas_identicas(self):
+        self.assertTrue(self.res.lupas)
+        for lp in self.res.lupas:
+            a, b = (lp["alinhadas"][p.letra] for p in self.res.participantes)
+            self.assertEqual(a, b, "a mesma copia saiu diferente no instante %s" % lp["t_ref"])
+            self.assertEqual(*(lp["recortes"][p.letra] for p in self.res.participantes))
+
+    def test_mesma_nota(self):
+        self.assertAlmostEqual(self.res.notas[0]["total"], self.res.notas[1]["total"], places=6)
+
+
+class TestRuidoDoRegistro(unittest.TestCase):
+    def test_ruido_vira_nominal(self):
+        g0 = (1.125, 0.0625, 1.0, 0.0)
+        self.assertEqual(comp.geo_sem_ruido((1.125, 0.0621, 1.0, 0.0054), g0, 640, 480), g0)
+        self.assertEqual(comp.geo_sem_ruido((1.1252, 0.0, 1.0002, 0.1), g0, 640, 480), g0)
+
+    def test_deslocamento_de_verdade_fica(self):
+        g0 = (1.125, 0.0625, 1.0, 0.0)
+        g = (1.125, 2.06, 1.0, 0.0)                 # 2 px para o lado
+        self.assertEqual(comp.geo_sem_ruido(g, g0, 640, 480), g)
+        g = (1.13, 0.0625, 1.0, 0.0)                # escala diferente: 3 px na borda direita
+        self.assertEqual(comp.geo_sem_ruido(g, g0, 640, 480), g)

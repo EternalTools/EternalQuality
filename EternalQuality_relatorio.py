@@ -60,6 +60,19 @@ td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowra
 .recortes img { image-rendering: pixelated; cursor: zoom-in; width: 100%; }
 .recortes.z2 img { cursor: zoom-out; }
 .recortes-caixa { overflow: auto; }
+.antes-depois { position: relative; margin: 8px 0 14px; border: 1px solid var(--borda); border-radius: 10px;
+               overflow: hidden; background: #0f1115; user-select: none; }
+.antes-depois img { display: block; width: 100%; height: auto; }
+.antes-depois .cima { position: absolute; inset: 0; clip-path: inset(0 50% 0 0); }
+.antes-depois .linha { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px;
+                       background: rgba(255,255,255,.92); pointer-events: none; }
+.antes-depois .linha::after { content: "◀ ▶"; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+                              width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; background: rgba(15,17,21,.65);
+                              color: #fff; font-size: 9px; display: flex; align-items: center; justify-content: center; }
+.antes-depois .rot { position: absolute; top: 10px; padding: 4px 10px; border-radius: 7px; background: rgba(15,17,21,.75);
+                     font-size: 13px; pointer-events: none; }
+.antes-depois .rot.esq { left: 10px; } .antes-depois .rot.dir { right: 10px; }
+.antes-depois input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
 .aviso { border-left: 4px solid var(--amarelo); background: #2a2614; padding: 8px 12px; border-radius: 6px; margin: 8px 0; }
 .ficha td:first-child { color: var(--apagado); width: 220px; }
 .obs li { margin: 2px 0; }
@@ -74,6 +87,14 @@ footer { margin-top: 40px; color: var(--apagado); font-size: 12.5px; }
 """
 
 JS = """
+document.querySelectorAll('.antes-depois').forEach(function (c) {
+  var r = c.querySelector('input'), cima = c.querySelector('.cima'), linha = c.querySelector('.linha');
+  r.addEventListener('input', function () {
+    var f = r.value / 10;
+    cima.style.clipPath = 'inset(0 ' + (100 - f) + '% 0 0)';
+    linha.style.left = f + '%';
+  });
+});
 document.querySelectorAll('.recortes').forEach(function (g) {
   g.addEventListener('click', function () {
     var z = g.classList.contains('z2') ? (g.classList.remove('z2'), g.classList.add('z3'), 3) :
@@ -90,6 +111,25 @@ def _e(x):
 
 def _img(png_bytes, alt=""):
     return '<img alt="%s" src="data:image/png;base64,%s">' % (_e(alt), base64.b64encode(png_bytes).decode("ascii"))
+
+
+def _antes_depois(res, lp):
+    """
+    1.5: deslizador antes/depois com o 1o e o 2o colocados, nas telas comuns ALINHADAS (o mesmo ponto da imagem
+    dos dois lados da linha). Sem as telas alinhadas (resultado antigo) ou com uma copia so, nada.
+    """
+    al = lp.get("alinhadas") or {}
+    letras = [res.participantes[i].letra for i in res.ordem if res.participantes[i].letra in al][:2]
+    if len(letras) < 2:
+        return ""
+    nomes = {p.letra: p.fonte.nome for p in res.participantes}
+    pos = {res.participantes[i].letra: n + 1 for n, i in enumerate(res.ordem)}
+    rot = ['<span class="rot %s"><b>%s</b> · %dº · %s</span>' % (lado, _e(l), pos[l], _e(nomes.get(l, "")))
+           for lado, l in zip(("esq", "dir"), letras)]
+    return ('<div class="antes-depois">%s<div class="cima">%s</div><div class="linha"></div>%s'
+            '<input type="range" min="0" max="1000" value="500" aria-label="%s"></div>') % (
+        _img(al[letras[1]], letras[1]), _img(al[letras[0]], letras[0]), "".join(rot),
+        _e(_t("Arraste para comparar")))
 
 
 def _cor_nota(v):
@@ -264,14 +304,16 @@ def montar(res, export=None):
     h.append("</table>")
     # lupa
     if res.lupas:
-        h.append(_t("<h2>Lupa: o mesmo instante em todas as fontes</h2><p class=\"sub\">Em cima, o quadro inteiro como "
-                 "cada cópia é (com a proporção certa). Embaixo, o mesmo pedaço das cópias alinhadas, sem "
+        h.append(_t("<h2>Lupa: o mesmo instante em todas as fontes</h2><p class=\"sub\">Primeiro, o 1º e o 2º "
+                 "colocados, alinhados, um sobre o outro: arraste a linha para comparar. Depois, o quadro inteiro "
+                 "como cada cópia é (com a proporção certa) e o mesmo pedaço das cópias alinhadas, sem "
                  "suavizar: clique para ampliar 2× e 3×.</p>"))
         letras = [p.letra for p in parts]
         for lp in res.lupas:
             ls = [l for l in letras if l in lp["inteiras"]]
             col = "repeat(%d, 1fr)" % max(1, min(len(ls), 4))
             h.append(_t("<h3>%s do clipe (tempo da referência)</h3>") % _e(core.fmt_tempo(lp["t_ref"])))
+            h.append(_antes_depois(res, lp))
             h.append('<div class="grade lupa" style="grid-template-columns:%s">' % col)
             for l in ls:
                 h.append("<figure>%s<figcaption><b>%s</b> · %s</figcaption></figure>" % (

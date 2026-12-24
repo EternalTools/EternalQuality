@@ -42,7 +42,7 @@ import numpy as np
 import EternalQuality_dvd as dvd
 from EternalQuality_idioma import VIRGULA, _t
 
-VERSAO = "1.4.1"
+VERSAO = "1.5.1"
 NOME = "EternalQuality"
 WINDOWS = sys.platform == "win32"
 CRIAR_SEM_JANELA = 0x08000000 if WINDOWS else 0
